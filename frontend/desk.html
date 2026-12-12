@@ -38,6 +38,24 @@
       </section>
       <ul id="correction-history" aria-label="勘误办理记录"></ul>
     </section>
+    <section aria-labelledby="proof-title">
+      <h2 id="proof-title">读者样张复核待办</h2>
+      <label>待办样张 <select id="proof-todo"></select></label>
+      <p id="proof-meta"></p>
+      <article id="proof-snapshot" aria-label="样张冻结的原次发布"></article>
+      <label>圈选段落 <select id="proof-mark-choice"></select></label>
+      <label>复核决定
+        <select id="proof-decision">
+          <option value="approved">核准该段落、文字与强调</option>
+          <option value="rejected">驳回</option>
+        </select>
+      </label>
+      <label>编审说明（仅留编辑台，不对读者展示）<input id="proof-note" maxlength="200"></label>
+      <button id="proof-review" type="button">登记本处复核决定</button>
+      <output id="proof-review-result" role="status"></output>
+      <ul id="proof-review-list" aria-label="样张各处复核结果"></ul>
+      <output id="proof-gate" role="status"></output>
+    </section>
     <section aria-labelledby="attachments-title">
       <h2 id="attachments-title">读者现场说明</h2>
       <form id="reader-attachment-form">

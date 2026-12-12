@@ -5,6 +5,10 @@ import {
   CORRECTION_PREFIX, completeCorrection, corrections, readCorrection, reviewCorrectionAgainstCurrent, sameNotice,
 } from './notice-corrections.js';
 import { ATTACHMENTS, saveAttachment } from './reader-attachment.js';
+import {
+  readEditorNote, reviewTodos, reviewableMarks, recordReview, saveEditorNote,
+} from './proof-store.js';
+import { evaluateProofGate } from './proof-gate.js';
 
 const draft = document.querySelector('#draft');
 const article = document.querySelector('#published');
@@ -34,6 +38,7 @@ renderBulletin(article, draft.value);
 document.querySelector('#save').addEventListener('click', () => {
   localStorage.setItem(DRAFT_KEY, draft.value);
   renderBulletin(article, draft.value);
+  updateProofGate();
 });
 
 function loadVersions() {
@@ -95,6 +100,82 @@ correctionAccept.addEventListener('click', () => {
   }
 });
 
+const proofTodo = document.querySelector('#proof-todo');
+const proofMeta = document.querySelector('#proof-meta');
+const proofSnapshot = document.querySelector('#proof-snapshot');
+const proofMarkChoice = document.querySelector('#proof-mark-choice');
+const proofDecision = document.querySelector('#proof-decision');
+const proofNote = document.querySelector('#proof-note');
+const proofReview = document.querySelector('#proof-review');
+const proofReviewResult = document.querySelector('#proof-review-result');
+const proofReviewList = document.querySelector('#proof-review-list');
+const proofGate = document.querySelector('#proof-gate');
+
+function currentProofTodo() {
+  return reviewTodos().find(sample => sample.id === proofTodo.value);
+}
+
+function loadProofTodos() {
+  const selected = proofTodo.value;
+  const todos = reviewTodos();
+  proofTodo.replaceChildren(new Option('选择待复核样张', ''),
+    ...todos.map(sample => new Option(`${sample.notice.version} · ${sample.id}`, sample.id)));
+  if (todos.some(sample => sample.id === selected)) proofTodo.value = selected;
+  showProofTodo();
+}
+
+function showProofTodo() {
+  const sample = currentProofTodo();
+  if (!sample) {
+    proofMeta.textContent = '';
+    proofSnapshot.replaceChildren();
+    proofMarkChoice.replaceChildren();
+    proofReviewList.replaceChildren();
+    proofReview.disabled = true;
+    updateProofGate();
+    return;
+  }
+  proofReview.disabled = false;
+  proofMeta.textContent = `样张 ${sample.id}，依据 ${sample.notice.version} 于 ${sample.notice.publishedAt} 的正式发布。`;
+  renderBulletin(proofSnapshot, sample.notice.markup);
+  const rows = reviewableMarks(sample);
+  proofMarkChoice.replaceChildren(...rows.map(({ mark, key }) =>
+    new Option(`「${mark.text}」· ${{ strong: '加粗', em: '斜体', plain: '常规' }[mark.emphasis]}`, key)));
+  proofReviewList.replaceChildren(...rows.map(({ mark, decision }) => {
+    const item = document.createElement('li');
+    const state = decision?.decision === 'approved' ? '已核准' : decision?.decision === 'rejected' ? '已驳回' : '待复核';
+    item.textContent = `「${mark.text}」（${{ strong: '加粗', em: '斜体', plain: '常规' }[mark.emphasis]}）· ${state}`
+      + (decision?.reason ? ` · 编审说明：${decision.reason}` : '');
+    return item;
+  }));
+  proofNote.value = readEditorNote(sample.id);
+  updateProofGate();
+}
+
+function updateProofGate() {
+  const gate = evaluateProofGate(article.innerHTML, document);
+  if (gate.allowed) {
+    proofGate.textContent = '样张闸门通过：圈选段落均已按现稿核准，可以正式发稿。';
+  } else {
+    proofGate.textContent = '样张闸门未过：' + gate.blockers.map(block => `「${block.text}」${block.reason}`).join('；');
+  }
+  return gate;
+}
+
+proofTodo.addEventListener('change', showProofTodo);
+proofReview.addEventListener('click', () => {
+  const sample = currentProofTodo();
+  if (!sample) return;
+  try {
+    recordReview(sample.id, proofMarkChoice.value, proofDecision.value, proofNote.value);
+    saveEditorNote(sample.id, proofNote.value);
+    loadProofTodos();
+    proofReviewResult.textContent = '本处复核决定已登记，决定只按该文字、强调和段落位置生效。';
+  } catch (error) {
+    proofReviewResult.textContent = error.message;
+  }
+});
+
 publish.addEventListener('click', () => {
   const saved = localStorage.getItem(DRAFT_KEY);
   if (saved == null || draft.value !== saved) {
@@ -103,6 +184,11 @@ publish.addEventListener('click', () => {
   }
   if (!article.textContent.trim()) {
     result.textContent = '没有可发布的简报内容。';
+    return;
+  }
+  const gate = updateProofGate();
+  if (!gate.allowed) {
+    result.textContent = `样张闸门未过，暂不能正式发稿：${gate.blockers.map(block => `「${block.text}」${block.reason}`).join('；')}`;
     return;
   }
   const selectedCorrection = correctionChoice.value;
@@ -163,13 +249,18 @@ window.addEventListener('storage', event => {
   if (!event.key) return;
   if (event.key.startsWith(CORRECTION_PREFIX)) {
     loadCorrections();
+  } else if (event.key.startsWith('release-verify-desk:proof-sample:')) {
+    loadProofTodos();
   } else if (event.key === NOTICE_STORAGE_KEY) {
     showCorrection();
+    updateProofGate();
   } else if (event.key !== DRAFT_KEY) {
     loadVersions();
     showCorrection();
+    updateProofGate();
   }
 });
 
 loadVersions();
 loadCorrections();
+loadProofTodos();

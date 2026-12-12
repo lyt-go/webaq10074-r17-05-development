@@ -35,6 +35,30 @@
         <button type="button" id="reader-attachment-download">下载已打开的说明</button>
       </article>
     </section>
+    <section aria-labelledby="proof-entry-title">
+      <h2 id="proof-entry-title">原稿样张复核</h2>
+      <p>样张冻结打开时的正式稿；提交后把圈选的复核同步到编辑台待办。</p>
+      <a id="open-proof" href="./release-notice.html?proof=1">打开样张复核窗口</a>
+      <form id="proof-reopen-form">
+        <label>凭样张编号重开 <input id="proof-reopen-id" maxlength="36" required></label>
+        <button type="submit">重开样张</button>
+      </form>
+      <output id="proof-entry-result" role="status"></output>
+    </section>
+    <section id="proof-panel" hidden aria-labelledby="proof-panel-title">
+      <h2 id="proof-panel-title">原稿样张</h2>
+      <p id="proof-context"></p>
+      <button id="proof-mark" type="button">把当前选区圈入样张</button>
+      <button id="proof-clear-marks" type="button">清除本页圈选</button>
+      <h3>样张快照（按原次发布冻结）</h3>
+      <article id="proof-snapshot" aria-label="样张发布快照"></article>
+      <ul id="proof-marks" aria-label="已圈段落与复核结果"></ul>
+      <button id="proof-submit" type="button">提交样张并同步编辑待办</button>
+      <button id="proof-correction" type="button">就现刊接驳提出勘误</button>
+      <button id="proof-download" type="button">下载带走的样张</button>
+      <button id="proof-close" type="button">关闭样张</button>
+      <output id="proof-result" role="status"></output>
+    </section>
     <section aria-labelledby="correction-title">
       <h2 id="correction-title">公告勘误</h2>
       <button id="open-correction" type="button" disabled>提出勘误</button>

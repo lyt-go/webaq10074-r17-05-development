@@ -15,3 +15,4 @@ button, input, textarea, select { font: inherit; }
 textarea { display: block; width: 100%; max-width: 46rem; min-height: 7rem; }
 button { margin: 0.25rem 0.5rem 0.25rem 0; padding: 0.2rem 0.6rem; }
 output, li { overflow-wrap: anywhere; }
+mark { background: #ffe9a8; color: inherit; }
